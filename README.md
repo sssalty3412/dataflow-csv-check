@@ -26,6 +26,46 @@ dataflow-csv-check orders.csv contract.json
 
 The CLI has no runtime dependencies. This project is not currently distributed through PyPI.
 
+## Check CSV files on pull requests
+
+Copy the synthetic [orders.csv](orders.csv) and [contract.json](contract.json) to
+your repository root. Save this workflow as `.github/workflows/check-csv.yml`.
+Keep both the data and the contract synthetic. Never commit private customer data.
+
+```yaml
+name: Check CSV
+on: [pull_request]
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: project
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          repository: sssalty3412/dataflow-csv-check
+          ref: 31d561ede91b7476468288d3231bcf46914eeb3d # v0.2.0
+          path: checker
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -I checker/csvcheck.py project/orders.csv project/contract.json
+```
+
+The second checkout supplies the validator directly from source. To check other
+files, change the two paths starting with `project/` in the last step.
+
+The sample prints `PASS: 2 rows, 0 errors` (exit 0). Try changing the second
+`order_id` from `1002` to `1001`. The duplicate fails validation (exit 1).
+A missing file or invalid contract returns exit 2. Both nonzero exits fail the
+job. To block merging on failure, make `validate` a required status check.
+
 ## Contract format
 
 ```json
