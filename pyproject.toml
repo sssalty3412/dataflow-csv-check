@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "dataflow-csv-check"
-version = "0.2.0"
+version = "0.2.1"
 description = "Validate CSV data against reusable JSON contracts"
 readme = "README.md"
 requires-python = ">=3.10"

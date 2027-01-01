@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## 0.2.1
 
-- Unquoted JSON decimal bounds keep their exact precision instead of passing through a binary float.
+- Unquoted JSON decimal bounds keep their exact precision instead of passing through a binary float (SaltGardenia, #4).
+- Added a copyable GitHub Actions validation example (Sonike, #3).
+- Documented installation from PyPI.
 
 ## 0.2.0
 

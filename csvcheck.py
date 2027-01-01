@@ -10,7 +10,7 @@ from collections import Counter
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-__version__ = "0.2.0"
+__version__ = "0.2.1"
 
 TYPES = {"text", "integer", "number", "date", "boolean"}
 

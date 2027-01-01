@@ -4,6 +4,13 @@ A small, dependency-free Python command-line tool that validates a CSV against a
 
 ## Quick start
 
+Install from [PyPI](https://pypi.org/project/dataflow-csv-check/):
+
+```sh
+python -m pip install dataflow-csv-check
+dataflow-csv-check --version
+```
+
 Requires Python 3.10 or newer. Clone the repository or download its source, then run:
 
 ```sh
@@ -24,7 +31,7 @@ dataflow-csv-check --version
 dataflow-csv-check orders.csv contract.json
 ```
 
-The CLI has no runtime dependencies. This project is not currently distributed through PyPI.
+The CLI has no runtime dependencies. Use `python -m pip install dataflow-csv-check` for the latest published release.
 
 ## Check CSV files on pull requests
 
@@ -82,7 +89,7 @@ job. To block merging on failure, make `validate` a required status check.
 
 Each column defaults to required, type text, and allows empty or repeated values unless stated otherwise. Supported types: text, integer, finite number, ISO date (YYYY-MM-DD), and boolean (true/false, case insensitive). Whitespace around values is trimmed. Unique checks compare trimmed strings, not normalized numbers. A missing optional column is permitted. Unknown and duplicate JSON contract properties are rejected.
 
-Optional `choices` restricts nonempty values to an explicit, case-sensitive list of trimmed strings. Numeric `min` and `max` bounds are inclusive and compare using exact decimal arithmetic; they can be JSON numbers or decimal strings. Both forms keep the value as written: an unquoted bound such as ``0.1234567890123456789`` is compared exactly, not rounded through a binary float. Empty optional values skip these checks.
+Optional `choices` restricts nonempty values to an explicit, case-sensitive list of trimmed strings. Numeric `min` and `max` bounds are inclusive and compare using exact decimal arithmetic; they can be JSON numbers or decimal strings. Starting with v0.2.1, both forms keep the value as written: an unquoted bound such as ``0.1234567890123456789`` is compared exactly, not rounded through a binary float. Empty optional values skip these checks.
 
 `--delimiter ';'` selects a single-character separator. `--limit 20` limits diagnostic detail without changing the total error count. Reports list physical line endings for multiline records, and never print field values; column names are visible.
 
@@ -94,7 +101,7 @@ Optional `choices` restricts nonempty values to an explicit, case-sensitive list
 
 ## Limitations
 
-This is an early version, not a substitute for all business-specific validation. It does not check email formats, cross-column rules, or arbitrary date formats. It streams rows but stores distinct values for unique columns, so those columns can use substantial memory on large datasets. Installable source is provided; registry publication is not yet available.
+This is an early version, not a substitute for all business-specific validation. It does not check email formats, cross-column rules, or arbitrary date formats. It streams rows but stores distinct values for unique columns, so those columns can use substantial memory on large datasets. Releases are available on PyPI and GitHub.
 
 ## Contributing
 
