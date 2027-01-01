@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Unquoted JSON decimal bounds keep their exact precision instead of passing through a binary float.
+
 ## 0.2.0
 
 - Added package metadata and a command-line entry point for local installation.

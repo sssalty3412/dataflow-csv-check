@@ -42,7 +42,7 @@ The CLI has no runtime dependencies. This project is not currently distributed t
 
 Each column defaults to required, type text, and allows empty or repeated values unless stated otherwise. Supported types: text, integer, finite number, ISO date (YYYY-MM-DD), and boolean (true/false, case insensitive). Whitespace around values is trimmed. Unique checks compare trimmed strings, not normalized numbers. A missing optional column is permitted. Unknown and duplicate JSON contract properties are rejected.
 
-Optional `choices` restricts nonempty values to an explicit, case-sensitive list of trimmed strings. Numeric `min` and `max` bounds are inclusive and compare using exact decimal arithmetic; they can be JSON numbers or decimal strings. Empty optional values skip these checks. Use quoted decimal strings when exact decimal precision matters.
+Optional `choices` restricts nonempty values to an explicit, case-sensitive list of trimmed strings. Numeric `min` and `max` bounds are inclusive and compare using exact decimal arithmetic; they can be JSON numbers or decimal strings. Both forms keep the value as written: an unquoted bound such as ``0.1234567890123456789`` is compared exactly, not rounded through a binary float. Empty optional values skip these checks.
 
 `--delimiter ';'` selects a single-character separator. `--limit 20` limits diagnostic detail without changing the total error count. Reports list physical line endings for multiline records, and never print field values; column names are visible.
 
