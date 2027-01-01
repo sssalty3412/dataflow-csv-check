@@ -14,6 +14,18 @@ python -m unittest -v
 
 The included example is synthetic. It should report two rows and zero errors.
 
+## Install from source
+
+Build and install the local source using Python's packaging tools:
+
+```sh
+python -m pip install .
+dataflow-csv-check --version
+dataflow-csv-check orders.csv contract.json
+```
+
+The CLI has no runtime dependencies. This project is not currently distributed through PyPI.
+
 ## Contract format
 
 ```json
@@ -21,13 +33,16 @@ The included example is synthetic. It should report two rows and zero errors.
   "allow_extra": false,
   "columns": {
     "customer_id": {"type": "integer", "required": true, "nonempty": true, "unique": true},
-    "email": {"type": "text", "nonempty": true},
+    "status": {"choices": ["active", "inactive"]},
+    "balance": {"type": "number", "min": 0, "max": "10000.00"},
     "signup_date": {"type": "date"}
   }
 }
 ```
 
-Each column defaults to required, type text, and allows empty or repeated values unless stated otherwise. Supported types: text, integer, finite number, ISO date (YYYY-MM-DD), and boolean (true/false, case insensitive). Whitespace around values is trimmed. Unique checks compare trimmed strings, not normalized numbers. A missing optional column is permitted. Unknown contract properties are rejected.
+Each column defaults to required, type text, and allows empty or repeated values unless stated otherwise. Supported types: text, integer, finite number, ISO date (YYYY-MM-DD), and boolean (true/false, case insensitive). Whitespace around values is trimmed. Unique checks compare trimmed strings, not normalized numbers. A missing optional column is permitted. Unknown and duplicate JSON contract properties are rejected.
+
+Optional `choices` restricts nonempty values to an explicit, case-sensitive list of trimmed strings. Numeric `min` and `max` bounds are inclusive and compare using exact decimal arithmetic; they can be JSON numbers or decimal strings. Empty optional values skip these checks. Use quoted decimal strings when exact decimal precision matters.
 
 `--delimiter ';'` selects a single-character separator. `--limit 20` limits diagnostic detail without changing the total error count. Reports list physical line endings for multiline records, and never print field values; column names are visible.
 
@@ -39,7 +54,7 @@ Each column defaults to required, type text, and allows empty or repeated values
 
 ## Limitations
 
-This is an early version, not a substitute for all business-specific validation. It does not check email formats, cross-column rules, or arbitrary date formats. It streams rows but stores distinct values for unique columns, so those columns can use substantial memory on large datasets. It is a CLI, not yet a published package.
+This is an early version, not a substitute for all business-specific validation. It does not check email formats, cross-column rules, or arbitrary date formats. It streams rows but stores distinct values for unique columns, so those columns can use substantial memory on large datasets. Installable source is provided; registry publication is not yet available.
 
 ## Contributing
 

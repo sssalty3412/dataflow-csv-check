@@ -10,12 +10,35 @@ from collections import Counter
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
+__version__ = "0.2.0"
+
 TYPES = {"text", "integer", "number", "date", "boolean"}
+
+
+def _unique_object(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"duplicate contract property {key!r}")
+        result[key] = value
+    return result
+
+
+def _bound(value, label: str) -> Decimal:
+    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+        raise ValueError(f"{label} must be a finite number")
+    try:
+        result = Decimal(str(value))
+    except InvalidOperation as exc:
+        raise ValueError(f"{label} must be a finite number") from exc
+    if not result.is_finite():
+        raise ValueError(f"{label} must be a finite number")
+    return result
 
 
 def load_contract(path: Path) -> dict:
     with path.open(encoding="utf-8") as stream:
-        contract = json.load(stream)
+        contract = json.load(stream, object_pairs_hook=_unique_object)
     if not isinstance(contract, dict):
         raise ValueError("contract must be a JSON object")
     if set(contract) - {"columns", "allow_extra"}:
@@ -28,13 +51,29 @@ def load_contract(path: Path) -> dict:
     for name, rule in columns.items():
         if not name.strip() or not isinstance(rule, dict):
             raise ValueError(f"invalid column rule: {name!r}")
-        if set(rule) - {"type", "required", "nonempty", "unique"}:
+        if set(rule) - {"type", "required", "nonempty", "unique", "choices", "min", "max"}:
             raise ValueError(f"unknown property for {name!r}")
         if rule.get("type", "text") not in TYPES:
             raise ValueError(f"unknown type for {name!r}")
         for flag in ("required", "nonempty", "unique"):
             if flag in rule and type(rule[flag]) is not bool:
                 raise ValueError(f"{name}.{flag} must be a boolean")
+        if "choices" in rule:
+            choices = rule["choices"]
+            if (
+                not isinstance(choices, list)
+                or not choices
+                or any(not isinstance(v, str) or not v or v.strip() != v for v in choices)
+                or len(set(choices)) != len(choices)
+            ):
+                raise ValueError(f"{name}.choices must be unique nonempty trimmed strings")
+        if "min" in rule or "max" in rule:
+            if rule.get("type", "text") not in {"integer", "number"}:
+                raise ValueError(f"{name}: min/max require a numeric type")
+            lower = _bound(rule["min"], f"{name}.min") if "min" in rule else None
+            upper = _bound(rule["max"], f"{name}.max") if "max" in rule else None
+            if lower is not None and upper is not None and lower > upper:
+                raise ValueError(f"{name}: min exceeds max")
     return contract
 
 
@@ -107,6 +146,14 @@ def check(path: Path, contract: dict, delimiter: str = ",", limit: int = 100) ->
                             continue
                         if not valid_value(value, rule.get("type", "text")):
                             error(line, "invalid_type", name, f"Expected {rule.get('type', 'text')}")
+                        elif rule.get("type") in {"integer", "number"} and ("min" in rule or "max" in rule):
+                            numeric = Decimal(int(value)) if rule["type"] == "integer" else Decimal(value)
+                            if "min" in rule and numeric < _bound(rule["min"], f"{name}.min"):
+                                error(line, "below_min", name, "Value is below minimum")
+                            if "max" in rule and numeric > _bound(rule["max"], f"{name}.max"):
+                                error(line, "above_max", name, "Value is above maximum")
+                        if "choices" in rule and value not in rule["choices"]:
+                            error(line, "invalid_choice", name, "Value is not an allowed choice")
                         if name in seen:
                             if value in seen[name]:
                                 error(line, "duplicate_value", name, "Value must be unique")
@@ -119,6 +166,7 @@ def check(path: Path, contract: dict, delimiter: str = ",", limit: int = 100) ->
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--version", action="version", version=__version__)
     parser.add_argument("csv", type=Path)
     parser.add_argument("contract", type=Path)
     parser.add_argument("--delimiter", default=",", help="one-character separator")

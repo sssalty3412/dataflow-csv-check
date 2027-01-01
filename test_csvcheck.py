@@ -59,6 +59,41 @@ class CSVCheckTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_contract(self.schema)
 
+    def test_numeric_bounds_and_choices(self):
+        schema = {"columns": {"amount": {"type": "number", "min": "0.10", "max": 10},
+                              "status": {"choices": ["open", "closed"]}}}
+        self.schema.write_text(json.dumps(schema))
+        report = self.validate("amount,status\n0.09,open\n10.01,closed\n5,unknown\n0.10,open\n10,closed\n")
+        self.assertEqual([item["code"] for item in report["errors"]],
+                         ["below_min", "above_max", "invalid_choice"])
+
+    def test_integer_bound(self):
+        self.schema.write_text('{"columns":{"x":{"type":"integer","min":1,"max":2}}}')
+        self.assertEqual(self.validate("x\n0\n2\n3\n")["error_count"], 2)
+
+    def test_duplicate_json_property(self):
+        self.schema.write_text('{"columns":{"x":{"type":"integer","type":"text"}}}')
+        with self.assertRaisesRegex(ValueError, "duplicate contract property"):
+            load_contract(self.schema)
+
+    def test_invalid_constraints(self):
+        for rule in [{"type": "text", "min": 1}, {"type": "number", "min": "NaN"},
+                     {"type": "number", "min": 4, "max": 1}, {"choices": ["x", "x"]},
+                     {"choices": [1]}, {"choices": [" x"]}]:
+            with self.subTest(rule=rule):
+                self.schema.write_text(json.dumps({"columns": {"x": rule}}))
+                with self.assertRaises(ValueError):
+                    load_contract(self.schema)
+
+    def test_optional_constraints_skip_empty(self):
+        self.schema.write_text('{"columns":{"x":{"type":"number","min":0},"y":{"choices":["yes"]}}}')
+        self.assertTrue(self.validate("x,y\n,\n")["valid"])
+
+    def test_version_flag(self):
+        with self.assertRaises(SystemExit) as exc:
+            main(["--version"])
+        self.assertEqual(exc.exception.code, 0)
+
     def test_exit_codes(self):
         self.validate("id,date,price,active\n1,2024-01-01,1,true\n")
         self.assertEqual(main([str(self.csv), str(self.schema)]), 0)
