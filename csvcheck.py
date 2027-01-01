@@ -25,7 +25,7 @@ def _unique_object(pairs):
 
 
 def _bound(value, label: str) -> Decimal:
-    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+    if isinstance(value, bool) or not isinstance(value, (int, float, str, Decimal)):
         raise ValueError(f"{label} must be a finite number")
     try:
         result = Decimal(str(value))
@@ -38,7 +38,9 @@ def _bound(value, label: str) -> Decimal:
 
 def load_contract(path: Path) -> dict:
     with path.open(encoding="utf-8") as stream:
-        contract = json.load(stream, object_pairs_hook=_unique_object)
+        # Fractions are kept as Decimal, so a bound such as 0.1234567890123456789
+        # reaches the comparison as written instead of as the nearest float
+        contract = json.load(stream, object_pairs_hook=_unique_object, parse_float=Decimal)
     if not isinstance(contract, dict):
         raise ValueError("contract must be a JSON object")
     if set(contract) - {"columns", "allow_extra"}:

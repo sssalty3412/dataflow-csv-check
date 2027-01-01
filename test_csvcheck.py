@@ -71,6 +71,20 @@ class CSVCheckTests(unittest.TestCase):
         self.schema.write_text('{"columns":{"x":{"type":"integer","min":1,"max":2}}}')
         self.assertEqual(self.validate("x\n0\n2\n3\n")["error_count"], 2)
 
+    def test_unquoted_decimal_bound_keeps_its_precision(self):
+        bound = "0.1234567890123456789"
+        self.schema.write_text('{"columns": {"x": {"type": "number", "min": %s}}}' % bound)
+        self.assertTrue(self.validate("x\n%s\n" % bound)["valid"])
+        report = self.validate("x\n0.1234567890123456788\n")
+        self.assertEqual([item["code"] for item in report["errors"]], ["below_min"])
+
+    def test_quoted_decimal_bound_keeps_its_precision(self):
+        bound = "0.1234567890123456789"
+        self.schema.write_text('{"columns": {"x": {"type": "number", "max": "%s"}}}' % bound)
+        self.assertTrue(self.validate("x\n%s\n" % bound)["valid"])
+        report = self.validate("x\n0.1234567890123456790\n")
+        self.assertEqual([item["code"] for item in report["errors"]], ["above_max"])
+
     def test_duplicate_json_property(self):
         self.schema.write_text('{"columns":{"x":{"type":"integer","type":"text"}}}')
         with self.assertRaisesRegex(ValueError, "duplicate contract property"):
