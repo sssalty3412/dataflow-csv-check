@@ -1,0 +1,9 @@
+{
+  "allow_extra": false,
+  "columns": {
+    "order_id": {"type": "integer", "unique": true, "nonempty": true},
+    "order_date": {"type": "date", "nonempty": true},
+    "amount": {"type": "number", "nonempty": true},
+    "fulfilled": {"type": "boolean"}
+  }
+}
