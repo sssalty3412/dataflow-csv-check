@@ -108,6 +108,35 @@ class CSVCheckTests(unittest.TestCase):
     def test_empty_file(self):
         self.assertEqual(self.validate("")["errors"][0]["code"], "missing_header")
 
+    def test_valid_quoted_fields(self):
+        for quoted, expected in [
+            ('"red,blue"', "red,blue"),
+            ('"say ""hello"""', 'say "hello"'),
+            ('"first\nsecond"', "first\nsecond"),
+        ]:
+            with self.subTest(quoted=quoted):
+                contract = {"columns": {
+                    "label": {"nonempty": True, "choices": [expected]},
+                    "id": {"type": "integer", "nonempty": True},
+                }}
+                self.schema.write_text(json.dumps(contract), encoding="utf-8")
+                self.csv.write_text(f"label,id\n{quoted},1\n", encoding="utf-8", newline="")
+                report = check(self.csv, load_contract(self.schema))
+                self.assertTrue(report["valid"], report["errors"])
+                self.assertEqual(report["rows_checked"], 1)
+
+    def test_error_lines_in_and_after_multiline_record(self):
+        report = self.validate(
+            "id,date,price,active\n"
+            '1,,"bad\nprice",true\n'
+            ",,2,false\n"
+        )
+        self.assertEqual(report["rows_checked"], 2)
+        self.assertEqual(
+            [(e["line"], e["column"], e["code"]) for e in report["errors"]],
+            [(3, "price", "invalid_type"), (4, "id", "empty")],
+        )
+
     def test_invalid_quoting(self):
         self.assertIn("invalid_csv", {e["code"] for e in self.validate('id,date,price,active\n"unterminated')["errors"]})
 
