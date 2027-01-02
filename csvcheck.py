@@ -43,8 +43,11 @@ def load_contract(path: Path) -> dict:
         contract = json.load(stream, object_pairs_hook=_unique_object, parse_float=Decimal)
     if not isinstance(contract, dict):
         raise ValueError("contract must be a JSON object")
-    if set(contract) - {"columns", "allow_extra"}:
+    if set(contract) - {"columns", "allow_extra", "min_rows"}:
         raise ValueError("unknown contract property")
+    min_rows = contract.get("min_rows", 0)
+    if type(min_rows) is not int or min_rows < 0:
+        raise ValueError("min_rows must be a nonnegative integer")
     columns = contract.get("columns")
     if not isinstance(columns, dict) or not columns:
         raise ValueError("contract needs a nonempty columns object")
@@ -168,6 +171,9 @@ def check(path: Path, contract: dict, delimiter: str = ",", limit: int = 100,
                             seen[name].add(value)
         except csv.Error:
             error(reader.line_num or 1, "invalid_csv", None, "Malformed CSV quoting")
+    minimum = contract.get("min_rows", 0)
+    if rows < minimum:
+        error(reader.line_num or 1, "too_few_rows", None, f"Expected at least {minimum} data rows, found {rows}")
     return {"valid": count == 0, "rows_checked": rows, "error_count": count,
             "errors": errors, "errors_omitted": count - len(errors)}
 
