@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           repository: sssalty3412/dataflow-csv-check
-          ref: 31d561ede91b7476468288d3231bcf46914eeb3d # v0.2.0
+          ref: 8b8e15382e5c638f62aa8db481899eaa1da6faa1 # v0.2.1
           path: checker
           persist-credentials: false
       - uses: actions/setup-python@v7
