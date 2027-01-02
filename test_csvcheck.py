@@ -26,6 +26,31 @@ class CSVCheckTests(unittest.TestCase):
         self.csv.write_text(content, encoding="utf-8")
         return check(self.csv, load_contract(self.schema), **kwargs)
 
+    def test_min_rows(self):
+        header = "id,date,price,active\n"
+        self.assertTrue(self.validate(header)["valid"])
+        self.schema.write_text(json.dumps(dict(CONTRACT, min_rows=1)), encoding="utf-8")
+        report = self.validate(header + "\n\n")
+        self.assertEqual(report["rows_checked"], 0)
+        self.assertEqual(report["errors"][0]["code"], "too_few_rows")
+        self.assertTrue(self.validate(header + "\n1,,0,true\n")["valid"])
+
+        self.csv.write_text(header, encoding="utf-8")
+        with redirect_stdout(StringIO()) as output:
+            status = main([str(self.csv), str(self.schema), "--limit", "0", "--json"])
+        self.assertEqual(status, 1)
+        report = json.loads(output.getvalue())
+        self.assertFalse(report["valid"])
+        self.assertEqual(report["errors"], [])
+        self.assertEqual(report["errors_omitted"], 1)
+
+    def test_invalid_min_rows(self):
+        for value in (-1, 1.5, True, False, "1", None):
+            with self.subTest(value=value):
+                self.schema.write_text(json.dumps(dict(CONTRACT, min_rows=value)), encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "min_rows"):
+                    load_contract(self.schema)
+
     def test_valid(self):
         report = self.validate("id,date,price,active\n1,2024-02-29,9.5,true\n2,,0,false\n")
         self.assertTrue(report["valid"])
