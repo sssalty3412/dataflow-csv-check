@@ -189,6 +189,41 @@ class CSVCheckTests(unittest.TestCase):
         self.schema.write_text('{"columns":{"x":{"type":"number","min":0},"y":{"choices":["yes"]}}}')
         self.assertTrue(self.validate("x,y\n,\n")["valid"])
 
+    def test_invalid_cli_delimiters(self):
+        self.csv.write_text("id,date,price,active\n1,,0,true\n", encoding="utf-8")
+        for delimiter in ("", ";;", '"', "\n", "\r", "\r\n"):
+            with self.subTest(delimiter=delimiter):
+                stdout, stderr = StringIO(), StringIO()
+                with redirect_stdout(stdout), redirect_stderr(stderr):
+                    with self.assertRaises(SystemExit) as exc:
+                        main([str(self.csv), str(self.schema), "--delimiter", delimiter])
+                self.assertEqual(exc.exception.code, 2)
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertIn("delimiter must be a single non-newline, nonquote character",
+                              stderr.getvalue())
+
+    def test_negative_cli_limit(self):
+        self.csv.write_text("id,date,price,active\n1,,0,true\n", encoding="utf-8")
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            with self.assertRaises(SystemExit) as exc:
+                main([str(self.csv), str(self.schema), "--limit", "-1"])
+        self.assertEqual(exc.exception.code, 2)
+        self.assertEqual(stdout.getvalue(), "")
+        self.assertIn("limit must be nonnegative", stderr.getvalue())
+
+    def test_valid_cli_delimiter(self):
+        self.csv.write_text("id;date;price;active\n1;;0;true\n", encoding="utf-8")
+        stdout, stderr = StringIO(), StringIO()
+        with redirect_stdout(stdout), redirect_stderr(stderr):
+            status = main([str(self.csv), str(self.schema), "--delimiter", ";", "--json"])
+        self.assertEqual(status, 0)
+        self.assertEqual(stderr.getvalue(), "")
+        report = json.loads(stdout.getvalue())
+        self.assertTrue(report["valid"])
+        self.assertEqual(report["rows_checked"], 1)
+        self.assertEqual(report["error_count"], 0)
+
     def test_version_flag(self):
         with self.assertRaises(SystemExit) as exc:
             main(["--version"])
