@@ -125,6 +125,8 @@ This is an early version, not a substitute for all business-specific validation.
 
 Open an issue with a small synthetic example and expected behavior before proposing broader changes. Bug fixes and documentation improvements are welcome. Include regression tests, do not upload real customer data, and follow repository contribution guidance.
 
+New contributors can browse [good first issues](https://github.com/sssalty3412/dataflow-csv-check/labels/good%20first%20issue).
+
 ## License
 
 MIT.
