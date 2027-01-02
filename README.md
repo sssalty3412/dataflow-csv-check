@@ -4,6 +4,10 @@ A small, dependency-free Python command-line tool that validates a CSV against a
 
 ## Quick start
 
+The published v0.2.1 release does not yet support `--encoding` or `min_rows`.
+Those features are available when [installing from source](#install-from-source)
+on the main branch. For the PyPI release, see the [v0.2.1 README](https://github.com/sssalty3412/dataflow-csv-check/blob/v0.2.1/README.md).
+
 Install from [PyPI](https://pypi.org/project/dataflow-csv-check/):
 
 ```sh
@@ -23,9 +27,9 @@ The included example is synthetic. It should report two rows and zero errors.
 
 ## Spreadsheet exports
 
-CSV files default to UTF-8 with or without a byte order mark. For a different
-encoding, pass a Python text encoding name for the CSV file only. The JSON
-contract must always be UTF-8.
+CSV files default to UTF-8 with or without a byte order mark. On main (not yet
+in v0.2.1), pass a Python text encoding name to read CSV files in a different
+encoding. The JSON contract must always be UTF-8.
 
 ```sh
 dataflow-csv-check orders.csv contract.json --encoding windows-1252
@@ -101,8 +105,9 @@ job. To block merging on failure, make `validate` a required status check.
 }
 ```
 
-Set `"min_rows": 1` alongside `"columns"` to catch header-only exports. This optional
-nonnegative integer defaults to 0. The header and blank lines do not count.
+On main (not yet in v0.2.1), set `"min_rows": 1` alongside `"columns"` to catch
+header-only exports. This optional nonnegative integer defaults to 0. The header
+and blank lines do not count.
 Fewer records produce a `too_few_rows` error and exit status 1 even with `--limit 0`.
 
 Each column defaults to required, type text, and allows empty or repeated values unless stated otherwise. Supported types: text, integer, finite number, ISO date (YYYY-MM-DD), and boolean (true/false, case insensitive). Whitespace around values is trimmed. Unique checks compare trimmed strings, not normalized numbers. A missing optional column is permitted. Unknown and duplicate JSON contract properties are rejected.
