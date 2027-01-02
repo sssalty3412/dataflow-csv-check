@@ -1,6 +1,8 @@
 import json
 import tempfile
 import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
 from pathlib import Path
 from csvcheck import check, load_contract, main
 
@@ -42,6 +44,36 @@ class CSVCheckTests(unittest.TestCase):
     def test_bom_and_delimiter(self):
         report = self.validate("\ufeffid;date;price;active\n1;2024-01-01;3;TRUE\n", delimiter=";")
         self.assertTrue(report["valid"])
+
+    def test_windows_1252_csv_keeps_utf8_contract(self):
+        contract = {"columns": {"name": {"choices": ["Renée O’Neil"]}}}
+        self.schema.write_text(json.dumps(contract, ensure_ascii=False), encoding="utf-8")
+        self.csv.write_bytes("name\r\nRenée O’Neil\r\n".encode("cp1252"))
+        stdout = StringIO()
+        with redirect_stdout(stdout):
+            status = main([str(self.csv), str(self.schema), "--encoding", "windows-1252", "--json"])
+        self.assertEqual(status, 0)
+        report = json.loads(stdout.getvalue())
+        self.assertTrue(report["valid"])
+        self.assertEqual(report["rows_checked"], 1)
+
+    def test_utf16_csv_with_delimiter(self):
+        self.csv.write_bytes("id;date;price;active\r\n1;2024-01-01;3;TRUE\r\n".encode("utf-16"))
+        report = check(self.csv, load_contract(self.schema), delimiter=";", encoding="utf-16")
+        self.assertTrue(report["valid"])
+        self.assertEqual(report["rows_checked"], 1)
+
+    def test_encoding_errors_are_input_errors(self):
+        self.csv.write_bytes(b"name\n\xff\n")
+        for encoding in ("not-a-csv-encoding", "utf-8"):
+            with self.subTest(encoding=encoding):
+                stdout, stderr = StringIO(), StringIO()
+                with redirect_stdout(stdout), redirect_stderr(stderr):
+                    status = main([str(self.csv), str(self.schema), "--encoding", encoding, "--json"])
+                self.assertEqual(status, 2)
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertIn(encoding, stderr.getvalue())
+                self.assertEqual(len(stderr.getvalue().splitlines()), 1)
 
     def test_limit_without_loss(self):
         report = self.validate("id,date,price,active\n,bad,bad,bad\n", limit=1)

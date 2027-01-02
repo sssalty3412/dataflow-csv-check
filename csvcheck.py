@@ -94,7 +94,8 @@ def valid_value(value: str, kind: str) -> bool:
     return True
 
 
-def check(path: Path, contract: dict, delimiter: str = ",", limit: int = 100) -> dict:
+def check(path: Path, contract: dict, delimiter: str = ",", limit: int = 100,
+          encoding: str = "utf-8-sig") -> dict:
     errors: list[dict] = []
     count = 0
     rows = 0
@@ -108,7 +109,12 @@ def check(path: Path, contract: dict, delimiter: str = ",", limit: int = 100) ->
         if len(errors) < limit:
             errors.append({"line": line, "code": code, "column": column, "message": message})
 
-    with path.open(encoding="utf-8-sig", newline="") as stream:
+    try:
+        stream = path.open(encoding=encoding, newline="")
+    except LookupError as exc:
+        raise ValueError(f"invalid CSV encoding: {encoding!r}") from exc
+
+    with stream:
         reader = csv.reader(stream, delimiter=delimiter, strict=True)
         try:
             headers = next(reader, None)
@@ -172,6 +178,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("csv", type=Path)
     parser.add_argument("contract", type=Path)
     parser.add_argument("--delimiter", default=",", help="one-character separator")
+    parser.add_argument("--encoding", default="utf-8-sig", help="CSV text encoding (default: %(default)s)")
     parser.add_argument("--limit", type=int, default=100, help="maximum error details")
     parser.add_argument("--json", action="store_true", help="machine-readable report")
     args = parser.parse_args(argv)
@@ -180,7 +187,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.limit < 0:
         parser.error("limit must be nonnegative")
     try:
-        report = check(args.csv, load_contract(args.contract), args.delimiter, args.limit)
+        report = check(args.csv, load_contract(args.contract), args.delimiter, args.limit, encoding=args.encoding)
     except (OSError, UnicodeError, ValueError, TypeError) as exc:
         print(f"csvcheck: {exc}", file=sys.stderr)
         return 2
