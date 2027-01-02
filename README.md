@@ -25,6 +25,96 @@ python -m unittest -v
 
 The included example is synthetic. It should report two rows and zero errors.
 
+## JSON report format
+
+Use `--json` for a machine-readable report. The command exits with the same
+codes as text mode: `0` when valid, `1` when validation fails, and `2` for
+usage, input, or contract errors.
+
+Passing example (uses the synthetic files in this repository):
+
+```sh
+python csvcheck.py orders.csv contract.json --json
+```
+
+```json
+{
+  "valid": true,
+  "rows_checked": 2,
+  "error_count": 0,
+  "errors": [],
+  "errors_omitted": 0
+}
+```
+
+Failing example with synthetic data:
+
+`bad-orders.csv`
+
+```csv
+order_id,amount
+1001,5.00
+1001,not-a-number
+,7.50
+1002,1.00
+1003,2.00
+```
+
+`bad-contract.json`
+
+```json
+{
+  "columns": {
+    "order_id": {"type": "integer", "required": true, "nonempty": true, "unique": true},
+    "amount": {"type": "number", "required": true, "nonempty": true, "min": 0}
+  }
+}
+```
+
+```sh
+python csvcheck.py bad-orders.csv bad-contract.json --json --limit 2
+```
+
+```json
+{
+  "valid": false,
+  "rows_checked": 5,
+  "error_count": 3,
+  "errors": [
+    {
+      "line": 3,
+      "code": "duplicate_value",
+      "column": "order_id",
+      "message": "Value must be unique"
+    },
+    {
+      "line": 3,
+      "code": "invalid_type",
+      "column": "amount",
+      "message": "Expected number"
+    }
+  ],
+  "errors_omitted": 1
+}
+```
+
+Top-level fields:
+
+- `valid`: `true` only when no validation errors were found.
+- `rows_checked`: number of data rows checked (the header and blank lines are not counted).
+- `error_count`: total number of validation errors found.
+- `errors`: the error entries included in this report.
+- `errors_omitted`: how many additional errors were found but not included (`error_count - len(errors)`).
+
+Each error entry contains:
+
+- `line`: the physical CSV line number where the problem was detected.
+- `code`: a stable machine-readable error code (for example `missing_column`, `invalid_type`, `duplicate_value`).
+- `column`: the column name, or `null` when the error is not tied to one column.
+- `message`: a short human-readable description. Reports do not include field values.
+
+`--limit` controls how many error entries are included in `errors`; it does not change `rows_checked`, `error_count`, or whether the command fails. With `--limit 0`, `errors` is empty but counts still reflect the full result.
+
 ## Spreadsheet exports
 
 CSV files default to UTF-8 with or without a byte order mark. On main (not yet
