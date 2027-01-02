@@ -21,6 +21,20 @@ python -m unittest -v
 
 The included example is synthetic. It should report two rows and zero errors.
 
+## Spreadsheet exports
+
+CSV files default to UTF-8 with or without a byte order mark. For a different
+encoding, pass a Python text encoding name for the CSV file only. The JSON
+contract must always be UTF-8.
+
+```sh
+dataflow-csv-check orders.csv contract.json --encoding windows-1252
+```
+
+The Python equivalent is `check(path, contract, encoding="windows-1252")`.
+For UTF-16 exports with a byte order mark, use `--encoding utf-16`.
+An unknown encoding or a decoding error exits with code 2.
+
 ## Install from source
 
 Build and install the local source using Python's packaging tools:
