@@ -101,6 +101,10 @@ job. To block merging on failure, make `validate` a required status check.
 }
 ```
 
+Set `"min_rows": 1` alongside `"columns"` to catch header-only exports. This optional
+nonnegative integer defaults to 0. The header and blank lines do not count.
+Fewer records produce a `too_few_rows` error and exit status 1 even with `--limit 0`.
+
 Each column defaults to required, type text, and allows empty or repeated values unless stated otherwise. Supported types: text, integer, finite number, ISO date (YYYY-MM-DD), and boolean (true/false, case insensitive). Whitespace around values is trimmed. Unique checks compare trimmed strings, not normalized numbers. A missing optional column is permitted. Unknown and duplicate JSON contract properties are rejected.
 
 Optional `choices` restricts nonempty values to an explicit, case-sensitive list of trimmed strings. Numeric `min` and `max` bounds are inclusive and compare using exact decimal arithmetic; they can be JSON numbers or decimal strings. Starting with v0.2.1, both forms keep the value as written: an unquoted bound such as ``0.1234567890123456789`` is compared exactly, not rounded through a binary float. Empty optional values skip these checks.
